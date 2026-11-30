@@ -132,7 +132,6 @@ project 'openbolt-runtime' do |proj|
   proj.component "ruby-#{proj.ruby_version}"
 
   proj.component 'rubygem-bcrypt_pbkdf'
-  proj.component 'rubygem-ed25519'
 
   # OpenVox dependencies
   proj.component 'rubygem-hocon'
