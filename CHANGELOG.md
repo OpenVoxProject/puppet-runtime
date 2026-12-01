@@ -1,6 +1,36 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [2026.12.01.1](https://github.com/openvoxproject/puppet-runtime/tree/2026.12.01.1) (2026-12-01)
+
+[Full Changelog](https://github.com/openvoxproject/puppet-runtime/compare/2026.11.19.1...2026.12.01.1)
+
+
+**Component Changes:**
+| Component | Old Version | New Version |
+|-----------|-------------|-------------|
+| rubygem-addressable | 2.9.2 | 2.10.0 |
+| rubygem-aws-partitions | 1.1308.0 | 1.1313.0 |
+| rubygem-aws-sdk-core | 3.270.0 | 3.272.0 |
+| rubygem-aws-sdk-ec2 | 1.673.0 | 1.675.0 |
+| rubygem-net-ssh | 7.3.8 | 8.2.0 |
+| rubygem-openvox | 9.4.1 | 9.5.0 |
+| rubygem-public_suffix | 7.0.5 | 7.1.0 |
+| rubygem-rubyzip | 3.7.0 | 3.7.1 |
+| rubygem-yard | 0.9.45 | 0.9.46 |
+
+
+**Implemented enhancements:**
+
+- Dont assign component updates to bastelfreak [\#360](https://github.com/OpenVoxProject/puppet-runtime/pull/360) ([bastelfreak](https://github.com/bastelfreak))
+
+**Merged pull requests:**
+
+- Update net-ssh to 8.2.0 on the Ruby 4.0 runtimes  [\#367](https://github.com/OpenVoxProject/puppet-runtime/pull/367) ([nmburgan](https://github.com/nmburgan))
+- Update Ruby components [\#364](https://github.com/OpenVoxProject/puppet-runtime/pull/364) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+- Update Ruby components [\#361](https://github.com/OpenVoxProject/puppet-runtime/pull/361) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+- Update Ruby components [\#359](https://github.com/OpenVoxProject/puppet-runtime/pull/359) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+
 ## [2026.11.19.1](https://github.com/openvoxproject/puppet-runtime/tree/2026.11.19.1) (2026-11-19)
 
 [Full Changelog](https://github.com/openvoxproject/puppet-runtime/compare/2026.11.17.1...2026.11.19.1)
