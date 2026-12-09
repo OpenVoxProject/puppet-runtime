@@ -5,8 +5,8 @@
 #####
 component 'rubygem-minitar' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '1.2.0'
-  pkg.sha256sum '5a74297e61ca0b6d1a3d6eccc139ded4f5eacb5063e92a607f4c81e3d3cd937a'
+  pkg.version '1.2.1'
+  pkg.sha256sum '296f1482fa5e12da3fc0230a261efbaf10c995d2e5c8ed7129507a864a8a55a9'
   ### End automated maintenance section ###
 
   instance_eval File.read('configs/components/_base-rubygem.rb')

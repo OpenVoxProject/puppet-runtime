@@ -5,8 +5,8 @@
 #####
 component 'rubygem-jmespath' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '1.6.2'
-  pkg.sha256sum '238d774a58723d6c090494c8879b5e9918c19485f7e840f2c1c7532cf84ebcb1'
+  pkg.version '1.7.0'
+  pkg.sha256sum 'bc157b11bf3fd676b1156d64370f62c65d9d5a9b5dd827360957f42321d76ca7'
   ### End automated maintenance section ###
 
   instance_eval File.read('configs/components/_base-rubygem.rb')
