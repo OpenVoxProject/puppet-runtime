@@ -105,7 +105,8 @@ component 'openssl' do |pkg, settings, platform|
     'CVE-2026-75806.patch',
     'CVE-2026-54872.patch',
     'CVE-2026-77696.patch',
-    'CVE-2026-84782.patch'
+    'CVE-2026-84782.patch',
+    'CVE-2026-84786.patch'
   ]
   patches.each do |patch|
     pkg.apply_patch("resources/patches/openssl/openssl_30/#{patch}")
