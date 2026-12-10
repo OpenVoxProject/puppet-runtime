@@ -97,25 +97,22 @@ component 'openssl' do |pkg, settings, platform|
   end
   configure_flags << 'enable-fips' if platform.is_fips?
 
-  # Patches for OpenSSL CVE fixes released in September, 2026
-  # Sourced from the debian/bookworm branch of:
-  #   https://salsa.debian.org/debian/openssl
-  sep_2026_patchset = [
-    # Fixes: CVE-2026-35189
-    'Defer-computation-of-relative-CRLDP-names.patch',
-    # Fixes: CVE-2026-75805
-    'Guard-comparision-when-values-are-NULL.patch',
-    'Add-test-for-CVE-2026-75805.patch',
-    # Fixes: CVE-2026-75806
-    'TLS-Reject-undersized-TLS-1.2-AEAD-records-before-AEAD-pr.patch',
-    # Fixes: CVE-2026-54872
-    'ec-make-ossl_ec_scalar_mul_ladder-scalar-padding-constant.patch',
-    # Fixes: CVE-2026-77696
-    'sm2-make-sm2_sig_gen-constant-time.patch',
-    # Fixes: CVE-2026-84782
-    'dtls-reset-init_off-before-retransmitting-a-message.patch'
+  # Backported CVE fixes. They apply in this order, so add new patches at the end.
+  patches = [
+    'CVE-2026-35189.patch',
+    'CVE-2026-75805-1.patch',
+    'CVE-2026-75805-2.patch',
+    'CVE-2026-75806.patch',
+    'CVE-2026-54872.patch',
+    'CVE-2026-77696.patch',
+    'CVE-2026-84782.patch',
+    'CVE-2026-84786.patch',
+    'CVE-2026-107493.patch',
+    'CVE-2026-107496.patch',
+    'CVE-2026-120666.patch',
+    'CVE-2026-121482.patch'
   ]
-  sep_2026_patchset.each do |patch|
+  patches.each do |patch|
     pkg.apply_patch("resources/patches/openssl/openssl_30/#{patch}")
   end
 
