@@ -5,8 +5,8 @@
 #####
 component 'rubygem-rexml' do |pkg, settings, platform|
   ### Maintained by update_gems automation ###
-  pkg.version '3.4.6'
-  pkg.sha256sum '258473526af7df4e357fab235c778de0eec86c8914ca6e3ea494a72295c48a10'
+  pkg.version '3.4.7'
+  pkg.sha256sum 'b54f660eccf6bde386725e01292b2e9552d522a14750021034656444b8f31618'
   ### End automated maintenance section ###
 
   settings["#{pkg.get_name}_remove_older_versions".to_sym] = true
