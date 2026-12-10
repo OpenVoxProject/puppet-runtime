@@ -1,0 +1,870 @@
+From 8aa5623430ab803794d8b5f6f1258461f2dda3e9 Mon Sep 17 00:00:00 2001
+From: Charlie Sharpsteen <charlie@overlookinfratech.com>
+Date: Thu, 10 Dec 2026 09:10:04 -0600
+Subject: [PATCH] Bump default resolv gem from 0.2.3 -> 0.3.2
+
+This patch backports version 0.3.2 of the bundled `resolv` gem from the
+Ruby 3.3.14 release:
+
+    cd ruby
+    git checkout v3_2_11
+    git checkout v3_3_14 -- lib/resolv.gemspec lib/resolv.rb
+
+This version bump addresses the following CVEs:
+
+  - CVE-2026-80212
+  - CVE-2026-80213
+
+Signed-off-by: Charlie Sharpsteen <charlie@overlookinfratech.com>
+---
+ lib/resolv.gemspec |  11 +-
+ lib/resolv.rb      | 606 +++++++++++++++++++++++++++++++++++++++++++--
+ 2 files changed, 590 insertions(+), 27 deletions(-)
+
+diff --git a/lib/resolv.gemspec b/lib/resolv.gemspec
+index f221010ab6..6b83e303d7 100644
+--- a/lib/resolv.gemspec
++++ b/lib/resolv.gemspec
+@@ -1,6 +1,13 @@
++name = File.basename(__FILE__, ".gemspec")
++version = ["lib", Array.new(name.count("-")+1).join("/")].find do |dir|
++  break File.foreach(File.join(__dir__, dir, "#{name.tr('-', '/')}.rb")) do |line|
++    /^\s*VERSION\s*=\s*"(.*)"/ =~ line and break $1
++  end rescue nil
++end
++
+ Gem::Specification.new do |spec|
+-  spec.name          = "resolv"
+-  spec.version       = "0.2.3"
++  spec.name          = name
++  spec.version       = version
+   spec.authors       = ["Tanaka Akira"]
+   spec.email         = ["akr@fsij.org"]
+ 
+diff --git a/lib/resolv.rb b/lib/resolv.rb
+index eaea69bfd5..cede69edfb 100644
+--- a/lib/resolv.rb
++++ b/lib/resolv.rb
+@@ -37,6 +37,8 @@
+ 
+ class Resolv
+ 
++  VERSION = "0.3.2"
++
+   ##
+   # Looks up the first IP address for +name+.
+ 
+@@ -82,8 +84,8 @@ def self.each_name(address, &proc)
+   ##
+   # Creates a new Resolv using +resolvers+.
+ 
+-  def initialize(resolvers=[Hosts.new, DNS.new])
+-    @resolvers = resolvers
++  def initialize(resolvers=nil, use_ipv6: nil)
++    @resolvers = resolvers || [Hosts.new, DNS.new(DNS::Config.default_config_hash.merge(use_ipv6: use_ipv6))]
+   end
+ 
+   ##
+@@ -196,7 +198,7 @@ def lazy_initialize # :nodoc:
+               next unless addr
+               @addr2name[addr] = [] unless @addr2name.include? addr
+               @addr2name[addr] << hostname
+-              @addr2name[addr] += aliases
++              @addr2name[addr].concat(aliases)
+               @name2addr[hostname] = [] unless @name2addr.include? hostname
+               @name2addr[hostname] << addr
+               aliases.each {|n|
+@@ -310,6 +312,8 @@ def self.open(*args)
+     # String:: Path to a file using /etc/resolv.conf's format.
+     # Hash:: Must contain :nameserver, :search and :ndots keys.
+     # :nameserver_port can be used to specify port number of nameserver address.
++    # :raise_timeout_errors can be used to raise timeout errors
++    # as exceptions instead of treating the same as an NXDOMAIN response.
+     #
+     # The value of :nameserver should be an address string or
+     # an array of address strings.
+@@ -406,6 +410,11 @@ def each_address(name)
+     end
+ 
+     def use_ipv6? # :nodoc:
++      use_ipv6 = @config.use_ipv6?
++      unless use_ipv6.nil?
++        return use_ipv6
++      end
++
+       begin
+         list = Socket.ip_address_list
+       rescue NotImplementedError
+@@ -748,7 +757,7 @@ def lazy_initialize
+               next if @socks_hash[bind_host]
+               begin
+                 sock = UDPSocket.new(af)
+-              rescue Errno::EAFNOSUPPORT
++              rescue Errno::EAFNOSUPPORT, Errno::EPROTONOSUPPORT
+                 next # The kernel doesn't support the address family.
+               end
+               @socks << sock
+@@ -965,7 +974,7 @@ def Config.parse_resolv_conf(filename)
+             next unless keyword
+             case keyword
+             when 'nameserver'
+-              nameserver += args
++              nameserver.concat(args)
+             when 'domain'
+               next if args.empty?
+               search = [args[0]]
+@@ -1004,6 +1013,7 @@ def lazy_initialize
+         @mutex.synchronize {
+           unless @initialized
+             @nameserver_port = []
++            @use_ipv6 = nil
+             @search = nil
+             @ndots = 1
+             case @config_info
+@@ -1028,8 +1038,12 @@ def lazy_initialize
+             if config_hash.include? :nameserver_port
+               @nameserver_port = config_hash[:nameserver_port].map {|ns, port| [ns, (port || Port)] }
+             end
++            if config_hash.include? :use_ipv6
++              @use_ipv6 = config_hash[:use_ipv6]
++            end
+             @search = config_hash[:search] if config_hash.include? :search
+             @ndots = config_hash[:ndots] if config_hash.include? :ndots
++            @raise_timeout_errors = config_hash[:raise_timeout_errors]
+ 
+             if @nameserver_port.empty?
+               @nameserver_port << ['0.0.0.0', Port]
+@@ -1083,6 +1097,10 @@ def nameserver_port
+         @nameserver_port
+       end
+ 
++      def use_ipv6?
++        @use_ipv6
++      end
++
+       def generate_candidates(name)
+         candidates = nil
+         name = Name.create(name)
+@@ -1116,6 +1134,7 @@ def generate_timeouts
+       def resolv(name)
+         candidates = generate_candidates(name)
+         timeouts = @timeouts || generate_timeouts
++        timeout_error = false
+         begin
+           candidates.each {|candidate|
+             begin
+@@ -1127,11 +1146,13 @@ def resolv(name)
+                   end
+                 }
+               }
++              timeout_error = true
+               raise ResolvError.new("DNS resolv timeout: #{name}")
+             rescue NXDomain
+             end
+           }
+         rescue ResolvError
++          raise if @raise_timeout_errors && timeout_error
+         end
+       end
+ 
+@@ -1198,6 +1219,13 @@ def self.split(arg)
+ 
+       class Str # :nodoc:
+         def initialize(string)
++          # A label is limited to 63 octets. [RFC 1035 2.3.4] Checking it here
++          # makes it an invariant of the object: every label, however it was
++          # built, fits in its length octet and cannot wrap it. Callers turn
++          # this into the error their own contract promises.
++          if string.bytesize > 63
++            raise ArgumentError, "DNS label is too long (#{string.bytesize} bytes, max 63): #{string.inspect}"
++          end
+           @string = string
+           # case insensivity of DNS labels doesn't apply non-ASCII characters. [RFC 4343]
+           # This assumes @string is given in ASCII compatible encoding.
+@@ -1243,7 +1271,26 @@ def self.create(arg)
+         when Name
+           return arg
+         when String
+-          return Name.new(Label.split(arg), /\.\z/ =~ arg ? true : false)
++          # A hostname is runtime data rather than a programming mistake, so
++          # both size limits surface as ResolvError to stay rescuable alongside
++          # the rest of name resolution. The type check below is a caller
++          # mistake and keeps raising ArgumentError.
++          begin
++            labels = Label.split(arg)
++          rescue ArgumentError => e
++            raise ResolvError.new(e.message)
++          end
++          # Label::Str enforces the per-label limit. Only the total is knowable
++          # here, and it counts the encoded form, so size starts at 1 for the
++          # root label's terminating zero octet. [RFC 1035 2.3.4, 3.1]
++          size = 1
++          labels.each do |label|
++            size += 1 + label.string.bytesize
++            if size > 255
++              raise ResolvError.new("DNS name is too long (#{size} octets, max 255): #{arg.inspect}")
++            end
++          end
++          return Name.new(labels, /\.\z/ =~ arg ? true : false)
+         else
+           raise ArgumentError.new("cannot interpret as DNS name: #{arg.inspect}")
+         end
+@@ -1365,12 +1412,24 @@ def ==(other)
+                @rd == other.rd &&
+                @ra == other.ra &&
+                @rcode == other.rcode &&
+-               @question == other.question &&
++               question_equal?(other.question) &&
+                @answer == other.answer &&
+                @authority == other.authority &&
+                @additional == other.additional
+       end
+ 
++      # A question holds the resource class itself, and decoding creates a fresh
++      # class for each unknown type, so the classes cannot be compared by
++      # identity alone.
++      private def question_equal?(other_question) # :nodoc:
++        return false unless @question.length == other_question.length
++        @question.zip(other_question) {|(name, typeclass), (o_name, o_typeclass)|
++          return false unless name == o_name &&
++                              Resource::Generic.type_class_equal?(typeclass, o_typeclass)
++        }
++        return true
++      end
++
+       def add_question(name, typeclass)
+         @question << [Name.create(name), typeclass]
+       end
+@@ -1477,8 +1536,15 @@ def put_length16
+         end
+ 
+         def put_string(d)
+-          self.put_pack("C", d.length)
+-          @data << d
++          s = d.to_s
++          # A character-string is prefixed by a single length octet, so it can
++          # hold at most 255 octets. [RFC 1035 3.3] Reject anything longer to
++          # avoid silently truncating the length to its low 8 bits (mod 256).
++          if s.bytesize > 255
++            raise ArgumentError, "character-string is too long (#{s.bytesize} bytes, max 255): #{s.inspect}"
++          end
++          self.put_pack("C", s.bytesize)
++          @data << s
+         end
+ 
+         def put_string_list(ds)
+@@ -1487,14 +1553,14 @@ def put_string_list(ds)
+           }
+         end
+ 
+-        def put_name(d)
+-          put_labels(d.to_a)
++        def put_name(d, compress: true)
++          put_labels(d.to_a, compress: compress)
+         end
+ 
+-        def put_labels(d)
++        def put_labels(d, compress: true)
+           d.each_index {|i|
+             domain = d[i..-1]
+-            if idx = @names[domain]
++            if compress && idx = @names[domain]
+               self.put_pack("n", 0xc000 | idx)
+               return
+             else
+@@ -1508,7 +1574,17 @@ def put_labels(d)
+         end
+ 
+         def put_label(d)
+-          self.put_string(d.to_s)
++          s = d.to_s
++          # Label::Str applies this limit when a label is built, so what is left
++          # for here is a raw string handed straight to put_labels. The two ways
++          # an over-long label goes wrong differ: 64 to 255 octets write a length
++          # octet in the reserved or compression pointer range, and 256 or more
++          # wrap it mod 256. Either way the encoded name stops being the name the
++          # caller asked for. [RFC 1035 2.3.4, 4.1.4]
++          if s.bytesize > 63
++            raise ArgumentError, "DNS label is too long (#{s.bytesize} bytes, max 63): #{s.inspect}"
++          end
++          self.put_string(s)
+         end
+       end
+ 
+@@ -1518,13 +1594,15 @@ def Message.decode(m)
+           id, flag, qdcount, ancount, nscount, arcount =
+             msg.get_unpack('nnnnnn')
+           o.id = id
++          o.tc = (flag >> 9) & 1
++          o.rcode = flag & 15
++          return o unless o.tc.zero?
++
+           o.qr = (flag >> 15) & 1
+           o.opcode = (flag >> 11) & 15
+           o.aa = (flag >> 10) & 1
+-          o.tc = (flag >> 9) & 1
+           o.rd = (flag >> 8) & 1
+           o.ra = (flag >> 7) & 1
+-          o.rcode = flag & 15
+           (1..qdcount).each {
+             name, typeclass = msg.get_question
+             o.add_question(name, typeclass)
+@@ -1616,6 +1694,14 @@ def get_string_list
+           strings
+         end
+ 
++        def get_list
++          [].tap do |values|
++            while @index < @limit
++              values << yield
++            end
++          end
++        end
++
+         def get_name
+           return Name.new(self.get_labels)
+         end
+@@ -1624,7 +1710,9 @@ def get_labels
+           prev_index = @index
+           save_index = nil
+           d = []
+-          size = -1
++          # size counts the encoded form, so it starts at 1 for the root
++          # label's terminating zero octet. [RFC 1035 3.1]
++          size = 1
+           while true
+             raise DecodeError.new("limit exceeded") if @limit <= @index
+             case @data.getbyte(@index)
+@@ -1655,6 +1743,11 @@ def get_labels
+ 
+         def get_label
+           return Label::Str.new(self.get_string)
++        rescue ArgumentError => e
++          # A length octet of 64..191 is reserved rather than a label length,
++          # but this decoder used to read it as one. [RFC 1035 4.1.4] Report it
++          # the way the rest of a malformed message is reported.
++          raise DecodeError.new(e.message)
+         end
+ 
+         def get_question
+@@ -1680,6 +1773,379 @@ def get_rr
+       end
+     end
+ 
++    ##
++    # SvcParams for service binding RRs. [RFC9460]
++
++    class SvcParams
++      include Enumerable
++
++      ##
++      # Create a list of SvcParams with the given initial content.
++      #
++      # +params+ has to be an enumerable of +SvcParam+s.
++      # If its content has +SvcParam+s with the duplicate key,
++      # the one appears last takes precedence.
++
++      def initialize(params = [])
++        @params = {}
++
++        params.each do |param|
++          add param
++        end
++      end
++
++      ##
++      # Get SvcParam for the given +key+ in this list.
++
++      def [](key)
++        @params[canonical_key(key)]
++      end
++
++      ##
++      # Get the number of SvcParams in this list.
++
++      def count
++        @params.count
++      end
++
++      ##
++      # Get whether this list is empty.
++
++      def empty?
++        @params.empty?
++      end
++
++      ##
++      # Add the SvcParam +param+ to this list, overwriting the existing one with the same key.
++
++      def add(param)
++        @params[param.class.key_number] = param
++      end
++
++      ##
++      # Remove the +SvcParam+ with the given +key+ and return it.
++
++      def delete(key)
++        @params.delete(canonical_key(key))
++      end
++
++      ##
++      # Enumerate the +SvcParam+s in this list.
++
++      def each(&block)
++        return enum_for(:each) unless block
++        @params.each_value(&block)
++      end
++
++      def encode(msg) # :nodoc:
++        @params.keys.sort.each do |key|
++          msg.put_pack('n', key)
++          msg.put_length16 do
++            @params.fetch(key).encode(msg)
++          end
++        end
++      end
++
++      def self.decode(msg) # :nodoc:
++        params = msg.get_list do
++          key, = msg.get_unpack('n')
++          msg.get_length16 do
++            SvcParam::ClassHash[key].decode(msg)
++          end
++        end
++
++        return self.new(params)
++      end
++
++      private
++
++      def canonical_key(key) # :nodoc:
++        case key
++        when Integer
++          key
++        when /\Akey(\d+)\z/
++          Integer($1)
++        when Symbol
++          SvcParam::ClassHash[key].key_number
++        else
++          raise TypeError, 'key must be either String or Symbol'
++        end
++      end
++    end
++
++
++    ##
++    # Base class for SvcParam. [RFC9460]
++
++    class SvcParam
++
++      ##
++      # Get the presentation name of the SvcParamKey.
++
++      def self.key_name
++        const_get(:KeyName)
++      end
++
++      ##
++      # Get the registered number of the SvcParamKey.
++
++      def self.key_number
++        const_get(:KeyNumber)
++      end
++
++      ClassHash = Hash.new do |h, key| # :nodoc:
++        case key
++        when Integer
++          Generic.create(key)
++        when /\Akey(?<key>\d+)\z/
++          Generic.create(key.to_int)
++        when Symbol
++          raise KeyError, "unknown key #{key}"
++        else
++          raise TypeError, 'key must be either String or Symbol'
++        end
++      end
++
++      ##
++      # Generic SvcParam abstract class.
++
++      class Generic < SvcParam
++
++        ##
++        # SvcParamValue in wire-format byte string.
++
++        attr_reader :value
++
++        ##
++        # Create generic SvcParam
++
++        def initialize(value)
++          @value = value
++        end
++
++        def encode(msg) # :nodoc:
++          msg.put_bytes(@value)
++        end
++
++        def self.decode(msg) # :nodoc:
++          return self.new(msg.get_bytes)
++        end
++
++        def self.create(key_number)
++          c = Class.new(Generic)
++          key_name = :"key#{key_number}"
++          c.const_set(:KeyName, key_name)
++          c.const_set(:KeyNumber, key_number)
++          # Not registered in a constant or in ClassHash. ClassHash creates a
++          # class for every unknown SvcParamKey, so registering them
++          # permanently would let a malicious response exhaust memory.
++          return c
++        end
++      end
++
++      ##
++      # "mandatory" SvcParam -- Mandatory keys in service binding RR
++
++      class Mandatory < SvcParam
++        KeyName = :mandatory
++        KeyNumber = 0
++        ClassHash[KeyName] = ClassHash[KeyNumber] = self # :nodoc:
++
++        ##
++        # Mandatory keys.
++
++        attr_reader :keys
++
++        ##
++        # Initialize "mandatory" ScvParam.
++
++        def initialize(keys)
++          @keys = keys.map(&:to_int)
++        end
++
++        def encode(msg) # :nodoc:
++          @keys.sort.each do |key|
++            msg.put_pack('n', key)
++          end
++        end
++
++        def self.decode(msg) # :nodoc:
++          keys = msg.get_list { msg.get_unpack('n')[0] }
++          return self.new(keys)
++        end
++      end
++
++      ##
++      # "alpn" SvcParam -- Additional supported protocols
++
++      class ALPN < SvcParam
++        KeyName = :alpn
++        KeyNumber = 1
++        ClassHash[KeyName] = ClassHash[KeyNumber] = self # :nodoc:
++
++        ##
++        # Supported protocol IDs.
++
++        attr_reader :protocol_ids
++
++        ##
++        # Initialize "alpn" ScvParam.
++
++        def initialize(protocol_ids)
++          @protocol_ids = protocol_ids.map(&:to_str)
++        end
++
++        def encode(msg) # :nodoc:
++          msg.put_string_list(@protocol_ids)
++        end
++
++        def self.decode(msg) # :nodoc:
++          return self.new(msg.get_string_list)
++        end
++      end
++
++      ##
++      # "no-default-alpn" SvcParam -- No support for default protocol
++
++      class NoDefaultALPN < SvcParam
++        KeyName = :'no-default-alpn'
++        KeyNumber = 2
++        ClassHash[KeyName] = ClassHash[KeyNumber] = self # :nodoc:
++
++        def encode(msg) # :nodoc:
++          # no payload
++        end
++
++        def self.decode(msg) # :nodoc:
++          return self.new
++        end
++      end
++
++      ##
++      # "port" SvcParam -- Port for alternative endpoint
++
++      class Port < SvcParam
++        KeyName = :port
++        KeyNumber = 3
++        ClassHash[KeyName] = ClassHash[KeyNumber] = self # :nodoc:
++
++        ##
++        # Port number.
++
++        attr_reader :port
++
++        ##
++        # Initialize "port" ScvParam.
++
++        def initialize(port)
++          @port = port.to_int
++        end
++
++        def encode(msg) # :nodoc:
++          msg.put_pack('n', @port)
++        end
++
++        def self.decode(msg) # :nodoc:
++          port, = msg.get_unpack('n')
++          return self.new(port)
++        end
++      end
++
++      ##
++      # "ipv4hint" SvcParam -- IPv4 address hints
++
++      class IPv4Hint < SvcParam
++        KeyName = :ipv4hint
++        KeyNumber = 4
++        ClassHash[KeyName] = ClassHash[KeyNumber] = self # :nodoc:
++
++        ##
++        # Set of IPv4 addresses.
++
++        attr_reader :addresses
++
++        ##
++        # Initialize "ipv4hint" ScvParam.
++
++        def initialize(addresses)
++          @addresses = addresses.map {|address| IPv4.create(address) }
++        end
++
++        def encode(msg) # :nodoc:
++          @addresses.each do |address|
++            msg.put_bytes(address.address)
++          end
++        end
++
++        def self.decode(msg) # :nodoc:
++          addresses = msg.get_list { IPv4.new(msg.get_bytes(4)) }
++          return self.new(addresses)
++        end
++      end
++
++      ##
++      # "ipv6hint" SvcParam -- IPv6 address hints
++
++      class IPv6Hint < SvcParam
++        KeyName = :ipv6hint
++        KeyNumber = 6
++        ClassHash[KeyName] = ClassHash[KeyNumber] = self # :nodoc:
++
++        ##
++        # Set of IPv6 addresses.
++
++        attr_reader :addresses
++
++        ##
++        # Initialize "ipv6hint" ScvParam.
++
++        def initialize(addresses)
++          @addresses = addresses.map {|address| IPv6.create(address) }
++        end
++
++        def encode(msg) # :nodoc:
++          @addresses.each do |address|
++            msg.put_bytes(address.address)
++          end
++        end
++
++        def self.decode(msg) # :nodoc:
++          addresses = msg.get_list { IPv6.new(msg.get_bytes(16)) }
++          return self.new(addresses)
++        end
++      end
++
++      ##
++      # "dohpath" SvcParam -- DNS over HTTPS path template [RFC9461]
++
++      class DoHPath < SvcParam
++        KeyName = :dohpath
++        KeyNumber = 7
++        ClassHash[KeyName] = ClassHash[KeyNumber] = self # :nodoc:
++
++        ##
++        # URI template for DoH queries.
++
++        attr_reader :template
++
++        ##
++        # Initialize "dohpath" ScvParam.
++
++        def initialize(template)
++          @template = template.encode('utf-8')
++        end
++
++        def encode(msg) # :nodoc:
++          msg.put_bytes(@template)
++        end
++
++        def self.decode(msg) # :nodoc:
++          template = msg.get_bytes.force_encoding('utf-8')
++          return self.new(template)
++        end
++      end
++    end
++
+     ##
+     # A DNS query abstract class.
+ 
+@@ -1770,12 +2236,28 @@ def self.decode_rdata(msg) # :nodoc:
+           return self.new(msg.get_bytes)
+         end
+ 
++        # create makes a fresh class for each decoded resource, so the type and
++        # class values have to be compared instead of the class itself.
++        def self.type_class_equal?(klass, other) # :nodoc:
++          return true if klass.equal?(other)
++          Generic > klass && Generic > other &&
++            klass::TypeValue == other::TypeValue &&
++            klass::ClassValue == other::ClassValue
++        end
++
++        def ==(other) # :nodoc:
++          return other.is_a?(Generic) &&
++                 Generic.type_class_equal?(self.class, other.class) &&
++                 @data == other.data
++        end
++
+         def self.create(type_value, class_value) # :nodoc:
+           c = Class.new(Generic)
+           c.const_set(:TypeValue, type_value)
+           c.const_set(:ClassValue, class_value)
+-          Generic.const_set("Type#{type_value}_Class#{class_value}", c)
+-          ClassHash[[type_value, class_value]] = c
++          # Not registered in a constant or in ClassHash. get_class creates a
++          # class for every unknown (type, class) pair, so registering them
++          # permanently would let a malicious response exhaust memory.
+           return c
+         end
+       end
+@@ -2332,7 +2814,7 @@ def encode_rdata(msg) # :nodoc:
+             msg.put_pack("n", @priority)
+             msg.put_pack("n", @weight)
+             msg.put_pack("n", @port)
+-            msg.put_name(@target)
++            msg.put_name(@target, compress: false)
+           end
+ 
+           def self.decode_rdata(msg) # :nodoc:
+@@ -2343,6 +2825,84 @@ def self.decode_rdata(msg) # :nodoc:
+             return self.new(priority, weight, port, target)
+           end
+         end
++
++        ##
++        # Common implementation for SVCB-compatible resource records.
++
++        class ServiceBinding
++
++          ##
++          # Create a service binding resource record.
++
++          def initialize(priority, target, params = [])
++            @priority = priority.to_int
++            @target = Name.create(target)
++            @params = SvcParams.new(params)
++          end
++
++          ##
++          # The priority of this target host.
++          #
++          # The range is 0-65535.
++          # If set to 0, this RR is in AliasMode. Otherwise, it is in ServiceMode.
++
++          attr_reader :priority
++
++          ##
++          # The domain name of the target host.
++
++          attr_reader :target
++
++          ##
++          # The service paramters for the target host.
++
++          attr_reader :params
++
++          ##
++          # Whether this RR is in AliasMode.
++
++          def alias_mode?
++            self.priority == 0
++          end
++
++          ##
++          # Whether this RR is in ServiceMode.
++
++          def service_mode?
++            !alias_mode?
++          end
++
++          def encode_rdata(msg) # :nodoc:
++            msg.put_pack("n", @priority)
++            msg.put_name(@target, compress: false)
++            @params.encode(msg)
++          end
++
++          def self.decode_rdata(msg) # :nodoc:
++            priority, = msg.get_unpack("n")
++            target    = msg.get_name
++            params    = SvcParams.decode(msg)
++            return self.new(priority, target, params)
++          end
++        end
++
++        ##
++        # SVCB resource record [RFC9460]
++
++        class SVCB < ServiceBinding
++          TypeValue = 64
++          ClassValue = IN::ClassValue
++          ClassHash[[TypeValue, ClassValue]] = self # :nodoc:
++        end
++
++        ##
++        # HTTPS resource record [RFC9460]
++
++        class HTTPS < ServiceBinding
++          TypeValue = 65
++          ClassValue = IN::ClassValue
++          ClassHash[[TypeValue, ClassValue]] = self # :nodoc:
++        end
+       end
+     end
+   end
+@@ -2562,11 +3122,7 @@ def initialize(address) # :nodoc:
+     attr_reader :address
+ 
+     def to_s # :nodoc:
+-      address = sprintf("%x:%x:%x:%x:%x:%x:%x:%x", *@address.unpack("nnnnnnnn"))
+-      unless address.sub!(/(^|:)0(:0)+(:|$)/, '::')
+-        address.sub!(/(^|:)0(:|$)/, '::')
+-      end
+-      return address
++      sprintf("%x:%x:%x:%x:%x:%x:%x:%x", *@address.unpack("nnnnnnnn")).sub(/(^|:)0(:0)+(:|$)/, '::')
+     end
+ 
+     def inspect # :nodoc:
+-- 
+2.56.1
+

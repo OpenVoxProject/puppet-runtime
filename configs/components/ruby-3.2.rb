@@ -62,6 +62,11 @@ component 'ruby-3.2' do |pkg, settings, platform|
   # GHSA-87fm-7w84-j2px, integer overflow in case conversion of strings
   pkg.apply_patch "#{base}/0021-string-check-case-map-lengths.patch"
 
+  # Backport version 0.3.2 of the default resolv gem from Ruby 3.3.14
+  # Compared to version 0.2.3, this update addresses CVE-2026-80212
+  # and CVE-2026-80213
+  pkg.apply_patch "#{base}/0001-Bump-default-resolv-gem-from-0.2.3-0.3.2.patch"
+
   if platform.is_windows?
     pkg.apply_patch "#{base}/windows_mingw32_mkmf.patch"
     pkg.apply_patch "#{base}/ruby-faster-load_32.patch"
