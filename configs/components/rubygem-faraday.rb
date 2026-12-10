@@ -5,8 +5,8 @@
 #####
 component 'rubygem-faraday' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '2.15.1'
-  pkg.sha256sum '8708154deda739c5e86cc42b74960e23e8491fce0eba9e11639a6a34b1ac288f'
+  pkg.version '2.16.0'
+  pkg.sha256sum '61129eff2d33a61d95d659de0abc553f53a9b9cca876495498a8b1ed711666a6'
   pkg.build_requires 'rubygem-faraday-net_http'
   ### End automated maintenance section ###
 
