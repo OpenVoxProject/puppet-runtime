@@ -5,8 +5,8 @@
 #####
 component 'rubygem-aws-partitions' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '1.1319.0'
-  pkg.sha256sum '3b0c0de99ab60c1ac9a2edee906a89dfffc1b463cd3b3be5ed9e3d9e2b7a0be0'
+  pkg.version '1.1320.0'
+  pkg.sha256sum 'dcb9ab51367b2a6147d0389f591bd274843a355264666c27328b62a1f2eaf0a5'
   ### End automated maintenance section ###
 
   instance_eval File.read('configs/components/_base-rubygem.rb')
