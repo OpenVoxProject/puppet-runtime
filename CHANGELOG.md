@@ -1,6 +1,46 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [2026.12.11.1](https://github.com/openvoxproject/puppet-runtime/tree/2026.12.11.1) (2026-12-11)
+
+[Full Changelog](https://github.com/openvoxproject/puppet-runtime/compare/2026.12.01.1...2026.12.11.1)
+
+
+**Component Changes:**
+| Component | Old Version | New Version |
+|-----------|-------------|-------------|
+| curl | 8.23.0 | 8.24.0 |
+| libffi | 3.8.0 | 3.8.3 |
+| libyaml | 0.2.5 | 0.2.7 |
+| openssl-3.5 | 3.5.9 | 3.5.10 |
+| rubygem-aws-partitions | 1.1313.0 | 1.1320.0 |
+| rubygem-aws-sdk-core | 3.272.0 | 3.275.0 |
+| rubygem-aws-sdk-ec2 | 1.675.0 | 1.679.0 |
+| rubygem-faraday | 2.15.1 | 2.16.0 |
+| rubygem-jmespath | 1.6.2 | 1.7.0 |
+| rubygem-minitar | 1.2.0 | 1.2.1 |
+| rubygem-net-ssh | 8.2.0 | 8.3.0 |
+| rubygem-rexml | 3.4.4 | 3.4.7 |
+| rubygem-terminal-table | 4.0.0 | 4.1.0 |
+| rubygem-yard | 0.9.46 | 0.9.47 |
+
+
+**Security fixes:**
+
+- ruby-3.2: Update default resolv gem 0.2.3 -\> 0.3.2 [\#381](https://github.com/OpenVoxProject/puppet-runtime/pull/381) ([Sharpie](https://github.com/Sharpie))
+- libffi: Update 3.8.0-\>3.8.3 [\#378](https://github.com/OpenVoxProject/puppet-runtime/pull/378) ([Sharpie](https://github.com/Sharpie))
+- libyaml: Update 0.2.5-\>0.2.7 [\#377](https://github.com/OpenVoxProject/puppet-runtime/pull/377) ([Sharpie](https://github.com/Sharpie))
+- curl: Update 8.23.0-\>8.24.0 [\#376](https://github.com/OpenVoxProject/puppet-runtime/pull/376) ([Sharpie](https://github.com/Sharpie))
+- Update Ruby components [\#373](https://github.com/OpenVoxProject/puppet-runtime/pull/373) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+- openssl: Update 3.5.9-\>3.5.10 [\#369](https://github.com/OpenVoxProject/puppet-runtime/pull/369) ([bastelfreak](https://github.com/bastelfreak))
+
+**Merged pull requests:**
+
+- Update Ruby components [\#382](https://github.com/OpenVoxProject/puppet-runtime/pull/382) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+- OpenSSL 3.0 security patches from 3.5.10 - December 2026 [\#380](https://github.com/OpenVoxProject/puppet-runtime/pull/380) ([nmburgan](https://github.com/nmburgan))
+- Update Ruby components [\#379](https://github.com/OpenVoxProject/puppet-runtime/pull/379) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+- Update Ruby components [\#370](https://github.com/OpenVoxProject/puppet-runtime/pull/370) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+
 ## [2026.12.01.1](https://github.com/openvoxproject/puppet-runtime/tree/2026.12.01.1) (2026-12-01)
 
 [Full Changelog](https://github.com/openvoxproject/puppet-runtime/compare/2026.11.19.1...2026.12.01.1)
