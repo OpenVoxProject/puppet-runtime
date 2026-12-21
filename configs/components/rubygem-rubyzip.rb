@@ -6,8 +6,8 @@
 #####
 component 'rubygem-rubyzip' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '3.7.1'
-  pkg.sha256sum '483aa0f698822a290c0edf2aee6f41bc80870878cb5cd74af03b48d006c85e9e'
+  pkg.version '3.9.0'
+  pkg.sha256sum 'e5087dd0f4604ae37a55b09b6f9fdc88b276e7c8fe057137591693da5639bf90'
   ### End automated maintenance section ###
 
   instance_eval File.read('configs/components/_base-rubygem.rb')
