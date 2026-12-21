@@ -1,6 +1,26 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [2026.12.21.1](https://github.com/openvoxproject/puppet-runtime/tree/2026.12.21.1) (2026-12-21)
+
+[Full Changelog](https://github.com/openvoxproject/puppet-runtime/compare/2026.12.11.1...2026.12.21.1)
+
+
+**Component Changes:**
+| Component | Old Version | New Version |
+|-----------|-------------|-------------|
+| rubygem-aws-partitions | 1.1320.0 | 1.1325.0 |
+| rubygem-aws-sdk-core | 3.275.0 | 3.277.0 |
+| rubygem-aws-sdk-ec2 | 1.679.0 | 1.682.0 |
+| rubygem-faraday | 2.16.0 | 2.17.0 |
+| rubygem-rexml | 3.4.7 | 3.5.1 |
+| rubygem-rubyzip | 3.7.1 | 3.9.0 |
+
+
+**Merged pull requests:**
+
+- Update Ruby components [\#385](https://github.com/OpenVoxProject/puppet-runtime/pull/385) ([OpenVoxProjectBot](https://github.com/OpenVoxProjectBot))
+
 ## [2026.12.11.1](https://github.com/openvoxproject/puppet-runtime/tree/2026.12.11.1) (2026-12-11)
 
 [Full Changelog](https://github.com/openvoxproject/puppet-runtime/compare/2026.12.01.1...2026.12.11.1)
