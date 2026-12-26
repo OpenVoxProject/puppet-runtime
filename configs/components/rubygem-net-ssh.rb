@@ -5,8 +5,8 @@
 #####
 component 'rubygem-net-ssh' do |pkg, settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '8.3.0'
-  pkg.sha256sum 'f7cad4db2219cac8c45a5125193b00a9ecc01202b434b646079661f30a438617'
+  pkg.version '8.3.1'
+  pkg.sha256sum '4b17221e8c2e17714389261657d0638f8caed497db7326049462ebd73d13f46d'
   ### End automated maintenance section ###
 
   # net-ssh 8.0.0 and later depend on version 3.2.0 or later of the openssl
