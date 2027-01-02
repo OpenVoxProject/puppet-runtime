@@ -5,8 +5,8 @@
 #####
 component 'rubygem-yard' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '0.9.47'
-  pkg.sha256sum '5da92c42b3846ba34185dc70c78d3be5396d2d62f59521b59674e65a1c33af1f'
+  pkg.version '0.9.49'
+  pkg.sha256sum 'f231d927b3349e42271b0fc76d8458df9ff14ff40f0bae28ad13d960a43a147d'
   ### End automated maintenance section ###
 
   instance_eval File.read('configs/components/_base-rubygem.rb')

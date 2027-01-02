@@ -5,8 +5,8 @@
 #####
 component 'rubygem-aws-sdk-core' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '3.277.0'
-  pkg.sha256sum 'ca7416bdbf39c72360c18e44c316989a7c4b0655916e6cf661631417f0be42da'
+  pkg.version '3.279.0'
+  pkg.sha256sum 'a7726f7826240611df27c9592f5363700004a939312ca993699a7c783f7519d9'
   pkg.build_requires 'rubygem-aws-eventstream'
   pkg.build_requires 'rubygem-aws-partitions'
   pkg.build_requires 'rubygem-aws-sigv4'
