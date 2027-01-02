@@ -5,8 +5,8 @@
 #####
 component 'rubygem-openvox' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '9.5.0'
-  pkg.sha256sum 'b1c89657f121337d809c088ebd8434f4a21f0f384985b4a786391eb47e92db9f'
+  pkg.version '9.6.0'
+  pkg.sha256sum '540f4d011478650ff3950a79d6ba2ee20d4cbddd6689a47cf2e5fbad222d0262'
   pkg.build_requires 'rubygem-concurrent-ruby'
   pkg.build_requires 'rubygem-deep_merge'
   pkg.build_requires 'rubygem-fast_gettext'

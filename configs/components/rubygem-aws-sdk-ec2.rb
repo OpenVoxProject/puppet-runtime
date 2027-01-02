@@ -5,8 +5,8 @@
 #####
 component 'rubygem-aws-sdk-ec2' do |pkg, _settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '1.682.0'
-  pkg.sha256sum '5fda51d6cb20e4aefe03ee37ef3690124c5265d7b96a3121e9c44da10a1d22ed'
+  pkg.version '1.685.0'
+  pkg.sha256sum 'e58f4bd6acb46d771517287a2d5f8e3774388dec0cd9e2823982b89c1158c37e'
   pkg.build_requires 'rubygem-aws-sdk-core'
   pkg.build_requires 'rubygem-aws-sigv4'
   ### End automated maintenance section ###

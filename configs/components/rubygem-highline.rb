@@ -5,8 +5,8 @@
 #####
 component 'rubygem-highline' do |pkg, settings, _platform|
   ### Maintained by update_gems automation ###
-  pkg.version '3.1.2'
-  pkg.sha256sum '67cbd34d19f6ef11a7ee1d82ffab5d36dfd5b3be861f450fc1716c7125f4bb4a'
+  pkg.version '3.1.4'
+  pkg.sha256sum '85a81f96bc36d777fa85b315f87f71e9badeb03d51fb9c3ae939ae3012a564c5'
   ### End automated maintenance section ###
 
   instance_eval File.read('configs/components/_base-rubygem.rb')
